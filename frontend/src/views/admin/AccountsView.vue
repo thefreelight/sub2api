@@ -1064,7 +1064,7 @@ const handleSyncAllModels = async () => {
   showAccountToolsDropdown.value = false
   try {
     const result = await adminAPI.accounts.syncAllUpstreamModels()
-    if (result.failed > 0) appStore.showWarning(`同步完成：成功 ${result.success}，失败 ${result.failed}`)
+    if (result.failed > 0) appStore.showWarning(`同步完成：成功 ${result.success}，失败 ${result.failed}。${result.results.filter(item => !item.success).map(item => `${item.name} (#${item.account_id})：${item.error}`).join('；')}`)
     else appStore.showSuccess(`已同步 ${result.success} 个账号的上游模型`)
   } catch (error: any) { appStore.showError(error?.message || '同步上游模型失败') }
   finally { syncingAllModels.value = false }

@@ -3171,7 +3171,7 @@ func (h *AccountHandler) SyncUpstreamModelsAll(c *gin.Context) {
 		response.InternalError(c, "Account test service is not configured")
 		return
 	}
-	accounts, _, err := h.adminService.ListAccounts(c.Request.Context(), 1, 10000, "", "", "", "", 0, "", "id", "asc")
+	accounts, err := h.adminService.ListAccountsForSchedulerScoreFilter(c.Request.Context(), "", "", "", "", 0, "")
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
@@ -3195,12 +3195,18 @@ func (h *AccountHandler) SyncUpstreamModelsAll(c *gin.Context) {
 			defer func() { <-sem }()
 			account := &accounts[index]
 			item := syncResult{AccountID: account.ID, Name: account.Name}
-			models, fetchErr := h.accountTestService.FetchUpstreamSupportedModels(c.Request.Context(), account)
+			ctx, cancel := context.WithTimeout(c.Request.Context(), 90*time.Second)
+			defer cancel()
+			catalog, fetchErr := h.accountTestService.SyncUpstreamModelCatalog(ctx, account)
 			if fetchErr != nil {
-				item.Error = fetchErr.Error()
+				item.Error = "同步失败，请重试或检查账号授权"
+				var syncErr *service.UpstreamModelSyncError
+				if errors.As(fetchErr, &syncErr) {
+					item.Error = syncErr.SafeMessage()
+				}
 			} else {
 				item.Success = true
-				item.Models = len(models)
+				item.Models = len(catalog.Models)
 			}
 			results[index] = item
 		}()
