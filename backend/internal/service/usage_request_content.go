@@ -18,7 +18,7 @@ func ExtractUsageRequestContent(body []byte) string {
 	if input.IsArray() {
 		items := input.Array()
 		for i := len(items) - 1; i >= 0; i-- {
-			if !collector.isResponsesUserTextItem(items[i]) {
+			if items[i].Get("role").String() != "user" && items[i].Get("type").String() != "input_text" {
 				continue
 			}
 			var parts []string
